@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator App</title>
+  <style>
+    body {
+      display:flex; justify-content:center; align-items:center; height:100vh;
+      background:#f4f6f9; font-family:Arial, sans-serif;
+    }
+    .calculator {
+      background:#fff; padding:20px; border-radius:15px;
+      box-shadow:0 8px 20px rgba(0,0,0,.15); width:300px;
+    }
+    .display {
+      width:100%; height:50px; margin-bottom:20px; text-align:right;
+      font-size:1.5rem; padding:10px; border:2px solid #ddd;
+      border-radius:10px; background:#f9f9f9;
+    }
+    .buttons {
+      display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;
+    }
+    button {
+      padding:20px; font-size:1.2rem; border:none; border-radius:10px;
+      background:#e3e6ea; cursor:pointer; transition:.2s;
+    }
+    button:hover { background:#d1d5db; }
+    .equal { grid-column:span 2; background:#4caf50; color:#fff; }
+    .equal:hover { background:#43a047; }
+    .clear { background:#f44336; color:#fff; }
+    .clear:hover { background:#d32f2f; }
+    .back { background:#ff9800; color:#fff; }
+    .back:hover { background:#e68900; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <input type="text" class="display" id="display" disabled />
+    <div class="buttons">
+      <button onclick="clearDisplay()" class="clear">C</button>
+      <button onclick="addParenthesis()">()</button>
+      <button onclick="backspace()" class="back">⌫</button>
+      <button onclick="appendValue('/')">÷</button>
+
+      <button onclick="appendValue('7')">7</button>
+      <button onclick="appendValue('8')">8</button>
+      <button onclick="appendValue('9')">9</button>
+      <button onclick="appendValue('*')">×</button>
+
+      <button onclick="appendValue('4')">4</button>
+      <button onclick="appendValue('5')">5</button>
+      <button onclick="appendValue('6')">6</button>
+      <button onclick="appendValue('-')">−</button>
+
+      <button onclick="appendValue('1')">1</button>
+      <button onclick="appendValue('2')">2</button>
+      <button onclick="appendValue('3')">3</button>
+      <button onclick="appendValue('+')">+</button>
+
+      <button onclick="appendValue('0')" >0</button>
+      <button onclick="appendValue('.')">.</button>
+      <button onclick="calculate()" class="equal">=</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+
+    function appendValue(v) { display.value += v; }
+    function clearDisplay() { display.value = ""; }
+    function backspace() { display.value = display.value.slice(0, -1); }
+
+    function addParenthesis() {
+      const exp = display.value;
+      const last = exp.slice(-1);
+      const opens = (exp.match(/\(/g) || []).length;
+      const closes = (exp.match(/\)/g) || []).length;
+
+      const isOpOrStart = exp === "" || /[+\-*/(]$/.test(last);
+      const isNumOrClose = /[0-9)]$/.test(last);
+
+      if (isOpOrStart) {
+        // Start a new group
+        display.value += "(";
+      } else if (opens > closes && isNumOrClose) {
+        // Close existing group
+        display.value += ")";
+      } else if (isNumOrClose) {
+        // Implied multiplication before a new group
+        display.value += "*(";
+      } else {
+        display.value += "(";
+      }
+    }
+
+    function sanitizeExpression(exp) {
+      // Remove trailing operators or solitary decimal points
+      while (/[+\-*/.]$/.test(exp)) exp = exp.slice(0, -1);
+
+      // Auto-close missing right parens
+      const opens = (exp.match(/\(/g) || []).length;
+      const closes = (exp.match(/\)/g) || []).length;
+      if (opens > closes) exp += ")".repeat(opens - closes);
+
+      // Replace empty groups () with (0)
+      exp = exp.replace(/\(\)/g, "(0)");
+
+      return exp;
+    }
+
+    function calculate() {
+      try {
+        let exp = sanitizeExpression(display.value);
+        if (!exp) { display.value = "Error"; return; }
+
+        // Evaluate safely as an expression
+        const result = Function(`"use strict"; return (${exp})`)();
+        display.value = Number.isFinite(result) ? result : "Error";
+      } catch {
+        display.value = "Error";
+      }
+    }
+  </script>
+</body>
+</html>
